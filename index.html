@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Futures Live Analyzer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#0b0d12;--card:#151821;--in:#1e222c;--bd:#2a2f3b;--tx:#eceff4;--mu:#8b93a3;--up:#5fc68b;--dn:#e0555f;--ac:#e8b93c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 24px)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{font-size:20px;margin:0;color:var(--ac)}
+#cd{background:#16241d;color:var(--up);padding:6px 12px;border-radius:99px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;color:var(--tx);font:inherit;font-weight:600;text-transform:uppercase}
+button{font:inherit;cursor:pointer;color:var(--tx)}
+#ld{background:var(--ac);color:#1a1405;border:0;border-radius:12px;padding:0 18px;font-weight:800}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:thin}
+#tabs button{flex:none;background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:8px 14px;font-weight:600}
+#tabs button.on{border-color:var(--ac);color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+#px{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+#pct{font-weight:700}
+.mu{color:var(--mu);font-size:13px}
+.bar{display:flex;height:10px;border-radius:9px;overflow:hidden;margin:12px 0;background:var(--dn)}
+#bbar{background:var(--up);width:50%;transition:width .4s}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:var(--in);border-radius:12px;padding:10px}
+.box b{display:block;font-size:19px;margin:4px 0}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.ttl{color:var(--mu);font-size:13px;margin-bottom:6px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.kv:last-child{border:0}
+.kv b{text-align:right}
+#verdict{background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:14px;text-align:center;font-weight:700;line-height:1.6}
+.h{display:grid;grid-template-columns:52px 1fr 70px 46px;gap:6px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:12.5px;font-variant-numeric:tabular-nums}
+.h:last-child{border:0}
+#stat{font-size:12px;color:var(--mu);text-align:center;min-height:16px}
+#stat.err{color:var(--dn)}
+.note{color:var(--mu);font-size:11px;text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<header><h1>⚡ Futures Live Analyzer</h1><span id="cd">30s</span></header>
+<div class="row"><input id="in" placeholder="BTCUSDT" autocapitalize="characters" autocomplete="off"><button id="ld">LOAD</button></div>
+<div id="tabs"></div>
+
+<div class="card">
+<div class="top"><div id="px">…</div><div id="pct">0.00%</div></div>
+<div class="mu" id="sub">Trades (30s): 0 | Net Delta: $0</div>
+<div class="bar"><div id="bbar"></div></div>
+<div class="two">
+<div class="box"><span class="mu">🟢 BUY (30s)</span><b class="up" id="bv">$0 (50%)</b><span class="mu" id="bn">0</span></div>
+<div class="box"><span class="mu">🔴 SELL (30s)</span><b class="dn" id="sv">$0 (50%)</b><span class="mu" id="sn">0</span></div>
+</div>
+</div>
+
+<div class="card">
+<div class="ttl">🐳 TOP TRADERS (5m) &amp; ⚡ EST. LIQ ZONES</div>
+<div class="kv"><span>Top Position (L / S):</span><b id="tp">…</b></div>
+<div class="kv"><span>Top Accounts (L / S):</span><b id="ta">…</b></div>
+<div class="kv"><span>🔻 Down Liq (Long Liq):</span><b class="dn" id="ld1">-</b></div>
+<div class="kv"><span>🔺 Up Liq (Short Liq):</span><b class="up" id="lu1">-</b></div>
+</div>
+
+<div class="card"><div id="verdict">ডাটা জমা হচ্ছে…</div></div>
+
+<div class="card"><div class="ttl">🧠 RECENT HISTORY (30s Rounds)</div><div id="hist"></div></div>
+<div id="stat"></div>
+<p class="note">Binance Futures পাবলিক ডেটা। লিকুইডেশন জোন শুধু আনুমানিক হিসাব। এটি ট্রেডিং পরামর্শ নয়।</p>
+
+<script>
+var BASE = "https://fapi.binance.com", WS = "wss://fstream.binance.com/ws/";
+var ROUND = 30000;
+function ld(k, d){ try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e){ return d; } }
+function sv(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function $(id){ return document.getElementById(id); }
+
+var tabs = ld("fa.tabs", ["BTCUSDT","ETHUSDT","SOLUSDT"]);
+var sym = ld("fa.sym", tabs[0]);
+var win, last = null, pct = 0, top = {pos:null, acc:null}, hist = [], ws = null, tok = 0, mode = "", lastId = null, gotMsg = false;
+
+function newWin(){ win = {b:0, s:0, bn:0, sn:0, t0:Date.now()}; }
+function j(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }); }
+function setStat(m, e){ var s = $("stat"); s.textContent = m || ""; s.className = e ? "err" : ""; }
+
+function fm(n){ var a = Math.abs(n), s = n < 0 ? "-" : "";
+  if(a >= 1e9) return s+"$"+(a/1e9).toFixed(2)+"B"; if(a >= 1e6) return s+"$"+(a/1e6).toFixed(2)+"M";
+  if(a >= 1e3) return s+"$"+(a/1e3).toFixed(1)+"K"; return s+"$"+Math.round(a); }
+function fp(x){ if(x == null) return "…"; var d = x >= 1000 ? 2 : x >= 1 ? 4 : 6; return x.toLocaleString("en-US", {maximumFractionDigits:d}); }
+
+function add(p, q, m){ last = p; var u = p*q; if(m){ win.s += u; win.sn++; } else { win.b += u; win.bn++; } gotMsg = true; }
+
+var rt = 0;
+function sched(){ if(rt) return; rt = setTimeout(function(){ rt = 0; render(); }, 250); }
+
+function stop(){ tok++; mode = ""; if(ws){ try { ws.onclose = null; ws.close(); } catch(e){} ws = null; } }
+function start(){
+  stop(); newWin(); gotMsg = false; lastId = null; last = null;
+  var my = tok, s = sym;
+  try {
+    var lc = s.toLowerCase();
+    ws = new WebSocket("wss://fstream.binance.com/stream?streams=" + lc + "@aggTrade/" + lc + "@ticker"); mode = "ws";
+    ws.onmessage = function(ev){ if(my !== tok) return; var m = JSON.parse(ev.data), d = m.data || m;
+      if(d.e === "aggTrade"){ add(+d.p, +d.q, d.m); sched(); } else if(d.e === "24hrTicker"){ pct = +d.P; sched(); } };
+    ws.onclose = function(){ if(my !== tok) return;
+      if(!gotMsg) startPoll(my);
+      else setTimeout(function(){ if(my === tok){ var w = win, l = last; start(); win = w; last = l; } }, 1000); };
+    ws.onerror = function(){};
+  } catch(e){ startPoll(my); }
+  setTimeout(function(){ if(my === tok && !gotMsg && mode === "ws") startPoll(my); }, 4000);
+}
+function startPoll(my){
+  if(my !== tok || mode === "poll") return; mode = "poll";
+  if(ws){ try { ws.onclose = null; ws.close(); } catch(e){} ws = null; }
+  (function poll(){
+    if(my !== tok) return;
+    var u = BASE + "/fapi/v1/aggTrades?symbol=" + sym + (lastId == null ? "&limit=1" : "&fromId=" + (lastId+1) + "&limit=1000");
+    j(u).then(function(r){
+      if(my !== tok) return;
+      r.forEach(function(t){ if(lastId != null) add(+t.p, +t.q, t.m); lastId = t.a; });
+      if(lastId != null) gotMsg = true; setStat(""); sched();
+    }).catch(function(e){ if(my === tok) setStat("ট্রেড ডেটা আসছে না ("+e.message+"). Binance আপনার অঞ্চলে ব্লক থাকতে পারে, VPN চেক করুন।", true); })
+    .then(function(){ setTimeout(poll, 1000); });
+  })();
+}
+
+function loadMeta(){
+  var s = sym;
+  j(BASE+"/fapi/v1/ticker/24hr?symbol="+s).then(function(t){ if(s !== sym) return; pct = +t.priceChangePercent; if(last == null) last = +t.lastPrice; })
+    .catch(function(e){ if(e.message.indexOf("400") > -1) setStat(s+" কনট্র্যাক্ট পাওয়া যায়নি", true); });
+  var q = "?symbol="+s+"&period=5m&limit=1";
+  j(BASE+"/futures/data/topLongShortPositionRatio"+q).then(function(r){ if(s === sym && r[0]) top.pos = r[0]; }).catch(function(){});
+  j(BASE+"/futures/data/topLongShortAccountRatio"+q).then(function(r){ if(s === sym && r[0]) top.acc = r[0]; }).catch(function(){});
+}
+
+function verdict(b, s){
+  var t = b + s; if(t === 0) return {txt:"ডাটা জমা হচ্ছে…", c:"var(--mu)", lb:"-"};
+  var bp = b/t*100, r;
+  if(bp >= 58) r = {txt:"🟢 ক্রেতার চাপ বেশি, বাজারে কেনার প্রবণতা শক্তিশালী", c:"var(--up)", lb:"BUY+"};
+  else if(bp >= 52) r = {txt:"🟢 ক্রেতা কিছুটা এগিয়ে", c:"var(--up)", lb:"BUY"};
+  else if(bp <= 42) r = {txt:"🔴 বিক্রেতার চাপ বেশি, বাজারে বেচার প্রবণতা শক্তিশালী", c:"var(--dn)", lb:"SELL+"};
+  else if(bp <= 48) r = {txt:"🔴 বিক্রেতা কিছুটা এগিয়ে", c:"var(--dn)", lb:"SELL"};
+  else r = {txt:"⚪ ক্রেতা-বিক্রেতা প্রায় সমান, স্পষ্ট দিক নেই", c:"var(--tx)", lb:"FLAT"};
+  if(top.pos){ var l = +top.pos.longAccount;
+    r.txt += l > 0.55 ? ". টপ ট্রেডারদের পজিশন লং-এর দিকে" : l < 0.45 ? ". টপ ট্রেডারদের পজিশন শর্ট-এর দিকে" : ". টপ ট্রেডারদের পজিশন মিশ্র"; }
+  return r;
+}
+
+function render(){
+  var left = Math.max(0, Math.ceil((ROUND - (Date.now() - win.t0))/1000));
+  $("cd").textContent = left + "s";
+  $("px").textContent = last == null ? "Loading..." : fp(last);
+  var pe = $("pct"); pe.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%"; pe.className = pct >= 0 ? "up" : "dn";
+  var t = win.b + win.s, bp = t ? win.b/t*100 : 50, n = win.bn + win.sn;
+  $("sub").textContent = "Trades (30s): " + n + " | Net Delta: " + fm(win.b - win.s);
+  $("bbar").style.width = bp + "%";
+  $("bv").textContent = fm(win.b) + " (" + Math.round(bp) + "%)"; $("bn").textContent = win.bn;
+  $("sv").textContent = fm(win.s) + " (" + Math.round(100 - bp) + "%)"; $("sn").textContent = win.sn;
+  function tr(o){ return o ? "L " + (o.longAccount*100).toFixed(1) + "% / S " + (o.shortAccount*100).toFixed(1) + "% (" + (+o.longShortRatio).toFixed(2) + ")" : "…"; }
+  $("tp").textContent = tr(top.pos); $("ta").textContent = tr(top.acc);
+  if(last != null){
+    $("ld1").textContent = [100,50,25].map(function(L){ return L+"x "+fp(last*(1-1/L)); }).join(" · ");
+    $("lu1").textContent = [100,50,25].map(function(L){ return L+"x "+fp(last*(1+1/L)); }).join(" · ");
+  }
+  var v = verdict(win.b, win.s), ve = $("verdict"); ve.textContent = v.txt; ve.style.color = v.c;
+}
+
+function renderHist(){
+  var h = $("hist"); h.innerHTML = "";
+  hist.forEach(function(x){
+    var r = document.createElement("div"); r.className = "h";
+    [x.t, fp(x.p), fm(x.d), x.lb].forEach(function(v, i){
+      var s = document.createElement("span"); s.textContent = v;
+      if(i === 2) s.className = x.d >= 0 ? "up" : "dn"; if(i === 3) s.style.color = x.c; r.appendChild(s);
+    });
+    h.appendChild(r);
+  });
+}
+
+function finishRound(){
+  var v = verdict(win.b, win.s);
+  if(win.bn + win.sn > 0 && last != null){
+    hist.unshift({t:new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"}), p:last, d:win.b - win.s, lb:v.lb, c:v.c});
+    if(hist.length > 12) hist.pop(); renderHist();
+  }
+  newWin(); loadMeta();
+}
+
+function renderTabs(){
+  var el = $("tabs"); el.innerHTML = "";
+  tabs.forEach(function(s){
+    var b = document.createElement("button"); b.textContent = s; b.className = s === sym ? "on" : "";
+    b.onclick = function(){ select(s); }; el.appendChild(b);
+  });
+}
+function select(s){
+  sym = s; sv("fa.sym", s); hist = []; renderHist(); top = {pos:null, acc:null}; pct = 0; setStat("");
+  renderTabs(); start(); loadMeta(); render();
+}
+$("ld").onclick = function(){
+  var i = $("in"), s = i.value.trim().toUpperCase(); if(!s) return;
+  if(tabs.indexOf(s) < 0){ tabs.push(s); sv("fa.tabs", tabs); }
+  i.value = ""; select(s);
+};
+$("in").onkeydown = function(e){ if(e.key === "Enter") $("ld").onclick(); };
+
+setInterval(function(){ if(mode === "poll"){ var s = sym;
+  j(BASE+"/fapi/v1/ticker/24hr?symbol="+s).then(function(t){ if(s === sym) pct = +t.priceChangePercent; }).catch(function(){}); } }, 5000);
+setInterval(function(){ if(Date.now() - win.t0 >= ROUND) finishRound(); render(); }, 1000);
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
+renderTabs(); newWin(); start(); loadMeta(); render();
+</script>
+</body>
+</html>
